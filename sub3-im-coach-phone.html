@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sub-3 IM">
+<meta name="theme-color" content="#EDF2F4">
+<title>Sub-3 IM Coach</title>
+<style>
+:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<style>
+/* Layout: pool-deck coaching board. One working column, three tabs, a lane-rope stripe as the
+   recurring motif (progress bars, header rule). Scoreboard numerals in Barlow Condensed, body in Barlow. */
+:root{
+  --bg:#EDF2F4; --surface:#FFFFFF; --surface-2:#E1E9ED; --ink:#0D2231; --muted:#4D6370; --line:#C9D6DC;
+  --accent:#0A5C8F; --accent-ink:#FFFFFF; --goal:#E0A400; --goal-ink:#7A5600;
+  --good:#1B7F55; --warn:#9A6200; --bad:#B8332A;
+  --fly:#C8472B; --back:#2A72B0; --breast:#1F8460; --free:#E0A400; --on-seg:#FFFFFF; --on-free:#241A00;
+  --scrim:rgba(5,15,22,.55);
+  --font-display:'Barlow Condensed','Avenir Next Condensed','Arial Narrow',system-ui,sans-serif;
+  --font-body:'Barlow',-apple-system,system-ui,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A1822; --surface:#11273A; --surface-2:#16324A; --ink:#E6F0F5; --muted:#9DB4C2; --line:#24435A;
+    --accent:#5CB8F2; --accent-ink:#06202F; --goal:#F2B705; --goal-ink:#F2B705;
+    --good:#4CD196; --warn:#F0B04A; --bad:#FF7A6B;
+    --fly:#FF8A6B; --back:#6DB4F0; --breast:#52D1A3; --free:#F2C14E; --on-seg:#0A1822; --on-free:#0A1822;
+    --scrim:rgba(0,0,0,.65); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A1822; --surface:#11273A; --surface-2:#16324A; --ink:#E6F0F5; --muted:#9DB4C2; --line:#24435A;
+  --accent:#5CB8F2; --accent-ink:#06202F; --goal:#F2B705; --goal-ink:#F2B705;
+  --good:#4CD196; --warn:#F0B04A; --bad:#FF7A6B;
+  --fly:#FF8A6B; --back:#6DB4F0; --breast:#52D1A3; --free:#F2C14E; --on-seg:#0A1822; --on-free:#0A1822;
+  --scrim:rgba(0,0,0,.65); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--font-body)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;line-height:1.05}
+.wrap{max-width:960px;margin:0 auto;padding-block:14px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.num{font-family:var(--font-display);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.01em}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{font:700 26px/1 var(--font-display);letter-spacing:.04em;text-transform:uppercase}
+.sync{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+.sync.local i{background:var(--warn)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:12px;background:var(--surface-2);padding:4px;border-radius:12px}
+.tab{border:0;background:transparent;border-radius:9px;padding:10px 2px;min-height:44px;font:600 17px/1 var(--font-display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tab[aria-current="page"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.rope{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.rope>i{display:block;height:100%;border-radius:4px;min-width:0;
+  background:repeating-linear-gradient(90deg,var(--accent) 0 16px,var(--goal) 16px 21px)}
+.stripe{margin-top:12px}
+main{margin-top:18px;display:flex;flex-direction:column;gap:22px}
+
+/* shared */
+.eyebrow{font:600 14px/1.2 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sec-title{font:700 22px/1.1 var(--font-display);letter-spacing:.03em;text-transform:uppercase}
+.btn{background:var(--accent);color:var(--accent-ink);border:1px solid transparent;border-radius:10px;padding:10px 16px;font-weight:600;min-height:44px}
+.btn.ghost{background:transparent;border-color:var(--line);color:var(--ink)}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.danger{background:var(--bad);color:#fff}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.field{display:grid;gap:4px;min-width:0}
+.field label,.lbl{font-size:13px;font-weight:600;color:var(--muted)}
+input[type=text],input[type=date],select,textarea{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 12px}
+textarea{resize:vertical;min-height:84px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg{display:inline-grid;grid-auto-flow:column;gap:4px;background:var(--surface-2);padding:4px;border-radius:10px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:8px 16px;min-height:38px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.callout{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.pill{display:inline-block;font:600 13px/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;padding:5px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.pill.goal{background:var(--goal);color:#241A00}
+.good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+
+/* today */
+.hero h2{font-size:clamp(34px,9vw,52px);font-weight:700;text-transform:uppercase;letter-spacing:.015em}
+.hero .meta{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dbtn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 0 6px;border:1px solid var(--line);background:var(--surface);border-radius:10px;min-height:68px}
+.dbtn .dn{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.dbtn .dd{font-size:22px;line-height:1.1}
+.dbtn.rest .dn::after{content:" · rest";display:none}
+.dbtn.today{border-color:var(--accent);border-width:2px}
+.dbtn[aria-current="date"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.dbtn[aria-current="date"] .dn{color:var(--accent-ink)}
+.mk{width:14px;height:14px;font-size:11px;line-height:14px;text-align:center;border-radius:50%;margin-top:2px;display:block}
+.mk.done{background:var(--good);color:#fff;font-weight:700}
+.mk.part{background:var(--goal)}
+.weekbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 14px 8px}
+.bhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 0 4px}
+.bhead h3{font-size:20px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.bm{color:var(--muted);font-size:18px}
+.items{list-style:none;margin:0;padding:0}
+.items li+li{border-top:1px solid var(--line)}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:11px 0;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--accent)}
+.chk input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.blocks{display:grid;gap:12px}
+.rpe{display:flex;gap:6px;flex-wrap:wrap}
+.rpe button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font:600 20px/1 var(--font-display)}
+.rpe button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.wrapup{display:grid;gap:14px}
+
+/* progress */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line)}
+.board>div{padding:12px 10px 10px;min-width:0}
+.board>div+div{border-left:1px solid var(--line)}
+.board .v{font-size:clamp(28px,8.5vw,50px);line-height:1.05;display:block}
+.board .l{font-size:13px;font-weight:600;color:var(--muted)}
+.chart{width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .ax{fill:var(--muted);font:500 12px var(--font-body)}
+.chart .goalln{stroke:var(--goal);stroke-width:2;stroke-dasharray:7 5}
+.chart .goaltx{fill:var(--goal-ink);font:600 13px var(--font-display);letter-spacing:.06em}
+.chart .ser{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--surface);stroke:var(--accent);stroke-width:2.5}
+.chart .pt.last{fill:var(--accent)}
+.chart .lastv{fill:var(--ink);font:600 15px var(--font-display)}
+.rows{display:grid}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 14px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.row .t{font-size:24px;text-align:right}
+.row .d{min-width:74px;text-align:right;font-weight:600;font-size:14px}
+.row .sub{grid-column:1/-1;font-size:13px;color:var(--muted);margin-top:-2px}
+.xbtn{border:0;background:transparent;color:var(--muted);text-decoration:underline;padding:4px 0;font-size:13px;min-height:32px}
+.splitrow{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0}
+.sbar{position:relative;height:16px;background:var(--surface-2);border-radius:4px}
+.sbar i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.sbar b{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);border-radius:2px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:18px 16px;display:grid;gap:10px}
+.banner{background:var(--goal);color:#241A00;border-radius:10px;padding:10px 14px;font-weight:600;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+
+/* race lab */
+.strats{display:grid;gap:8px}
+.strat{display:grid;gap:4px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px}
+.strat[aria-pressed="true"]{border-color:var(--accent);border-width:2px;padding:11px 13px}
+.strat .n{font:700 20px/1.1 var(--font-display);letter-spacing:.03em;text-transform:uppercase}
+.legs{width:100%;border-collapse:collapse}
+.legs th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:6px 6px 6px 0;letter-spacing:.04em}
+.legs th:first-child,.legs td:first-child{text-align:left}
+.legs td{padding:9px 6px 9px 0;border-top:1px solid var(--line);text-align:right;font-size:22px}
+.legs td:first-child{font:600 15px var(--font-body)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+.tablewrap{overflow-x:auto}
+.result{display:flex;gap:8px 14px;align-items:baseline;flex-wrap:wrap}
+.result .big{font-size:clamp(40px,12vw,64px);line-height:1}
+.sliders{display:grid;gap:10px}
+.sl{display:grid;grid-template-columns:70px minmax(0,1fr) 64px;gap:10px;align-items:center}
+.sl input[type=range]{width:100%;accent-color:var(--accent);min-height:36px}
+.sl output{text-align:right;font-weight:600}
+.cues{display:grid;gap:10px}
+.cue{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.sim{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.clock{font-size:clamp(54px,17vw,96px);line-height:1;text-align:center}
+.track{position:relative;margin:6px 0}
+.tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:36px;border-radius:8px;overflow:hidden}
+.tr span{display:flex;align-items:center;justify-content:center;font:600 14px var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--on-seg);opacity:.55}
+.tr span.on{opacity:1}
+.tr .f{background:var(--fly)} .tr .b{background:var(--back)} .tr .r{background:var(--breast)} .tr .s{background:var(--free);color:var(--on-free)}
+.marker{position:absolute;top:-6px;bottom:-6px;left:0;width:4px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.simcue{text-align:center;min-height:3em}
+.walls{display:grid;gap:4px;font-size:15px}
+.wall{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:4px}
+
+/* interval clock */
+.clkface{background:var(--surface);border:6px solid var(--line);border-radius:18px;padding:16px 14px 14px;text-align:center;display:grid;gap:6px;justify-items:center;min-width:0}
+.clklabel{font:700 20px/1 var(--font-display);letter-spacing:.14em;text-transform:uppercase;padding:7px 14px;border-radius:999px;background:var(--surface-2);color:var(--ink)}
+.clkbig{font-size:clamp(64px,24vw,140px);line-height:1;font-weight:700;letter-spacing:0;max-width:100%}
+.clksub{min-height:1.4em;color:var(--muted);font-weight:600}
+.clkprog{font-size:14px;color:var(--muted)}
+.ph-countin{border-color:var(--accent)} .ph-countin .clklabel{background:var(--accent);color:var(--accent-ink)}
+.ph-swim{border-color:var(--good)} .ph-swim .clklabel{background:var(--good);color:var(--on-seg)}
+.ph-rest,.ph-roundrest{border-color:var(--warn)} .ph-rest .clklabel,.ph-roundrest .clklabel{background:var(--warn);color:var(--on-seg)}
+.ph-done{border-color:var(--goal)} .ph-done .clklabel{background:var(--goal);color:#241A00}
+.clkmain{min-height:76px;width:100%;font:700 30px/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;border-radius:14px}
+.clkstack{display:grid;gap:8px;margin-top:10px}
+.tdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-left:5px;vertical-align:middle}
+.btn[disabled],.chip[disabled],input[disabled],.seg button[disabled]{opacity:.5;cursor:not-allowed}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.sheet{position:relative;width:100%;max-width:560px;max-height:92%;overflow:auto;background:var(--surface);border-radius:16px 16px 0 0;display:grid;gap:12px;
+  padding:16px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet h3{font-size:26px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.splits4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.err{color:var(--bad);font-weight:600;min-height:1.4em}
+.toast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;justify-content:center;pointer-events:none}
+.toast div{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:420px}
+@media (min-width:700px){
+  .modal{align-items:center}
+  .sheet{border-radius:16px}
+  .strats{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="top">
+      <div class="brand">Sub-3 IM Coach</div>
+      <div class="sync" id="sync" role="status"><i></i><span>Starting up</span></div>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Pages"></nav>
+    <div class="rope stripe" aria-hidden="true"><i style="width:100%"></i></div>
+  </header>
+  <main id="app"></main>
+</div>
+<div class="modal" id="modal" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* <pure> */
+const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DOW3=DOW.map(function(d){return d.slice(0,3);});
+const MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pad2=function(n){return String(n).padStart(2,'0');};
+const toStr=function(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());};
+const fromStr=function(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);};
+const addDays=function(s,n){var d=fromStr(s);d.setDate(d.getDate()+n);return toStr(d);};
+const weekStart=function(s){return addDays(s,-fromStr(s).getDay());};
+function parseTime(str){
+  str=String(str==null?'':str).trim().replace(',','.');
+  var m=str.match(/^(\d+):([0-5]?\d(?:\.\d+)?)$/);
+  if(m) return parseInt(m[1],10)*60+parseFloat(m[2]);
+  if(/^\d+(\.\d+)?$/.test(str)) return parseFloat(str);
+  return NaN;
+}
+function fmt(sec,dec){
+  if(dec==null) dec=2;
+  if(sec==null||!isFinite(sec)) return '–';
+  var neg=sec<0, f=Math.pow(10,dec), h=Math.round(Math.abs(sec)*f);
+  var whole=Math.floor(h/f), frac=h%f, m=Math.floor(whole/60), s=whole%60;
+  var fs=dec?'.'+String(frac).padStart(dec,'0'):'';
+  var body=m>0?m+':'+String(s).padStart(2,'0')+fs:s+fs;
+  return (neg?'−':'')+body;
+}
+function fmtDelta(d){
+  if(d==null||!isFinite(d)) return '';
+  var r=Math.round(d*100)/100;
+  if(r===0) return '0.00 s';
+  return (r<0?'−':'+')+Math.abs(r).toFixed(2)+' s';
+}
+function legSplits(target,pct){
+  var T=Math.round(target*100);
+  var p=pct.map(function(x){return Math.round(T*x/100);});
+  p[3]=T-p[0]-p[1]-p[2];
+  return p.map(function(x){return x/100;});
+}
+function weekNumber(date,start){
+  return Math.max(1,Math.round((fromStr(weekStart(date))-fromStr(weekStart(start)))/(7*864e5))+1);
+}
+const PHASES=[
+  {id:'base',name:'Base',range:'weeks 1–8',to:8,focus:'We build the engine and clean up technique. Swim smooth, not fast.'},
+  {id:'build',name:'Build',range:'weeks 9–20',to:20,focus:'Threshold work and IM transitions. Walls get faster and rest gets shorter.'},
+  {id:'race',name:'Race-specific',range:'week 21 on',to:9999,focus:'Goal pace, sharp turns and race rehearsal. Volume drops and quality goes up.'}
+];
+function phaseFor(w){for(var i=0;i<PHASES.length;i++){if(w<=PHASES[i].to) return PHASES[i];}return PHASES[2];}
+/* </pure> */
+
+const esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+const $=function(s,el){return (el||document).querySelector(s);};
+const todayStr=function(){return toStr(new Date());};
+const labelDate=function(s){var d=fromStr(s);return DOW3[d.getDay()]+' '+d.getDate()+' '+MON3[d.getMonth()];};
+const shortDate=function(s){var d=fromStr(s);return d.getDate()+' '+MON3[d.getMonth()];};
+
+/* ---------- content ---------- */
+const STROKES=[
+  {k:'fly',name:'Butterfly',short:'Fly',v:'--fly'},
+  {k:'back',name:'Backstroke',short:'Back',v:'--back'},
+  {k:'breast',name:'Breaststroke',short:'Breast',v:'--breast'},
+  {k:'free',name:'Freestyle',short:'Free',v:'--free'}
+];
+const CUES=[
+  'Dive, 4 dolphin kicks, then swim. Breathe every second stroke. Smooth, not fast: you should finish it feeling you could do ten more strokes.',
+  'Hold 5 kicks off the wall, keep the head still and the hips up. Count the flags and start turning your head for the wall three strokes out.',
+  'This is where most swimmers lose time. Narrow kick, long pullout, glide only until your speed drops. Touch with both hands at every turn.',
+  'Build through the first 25, then give everything for the last 15 m. Do not breathe in the final 5 m.'
+];
+const STRATS=[
+  {id:'controlled',name:'Controlled build',tag:'Recommended',pct:[22.8,25.6,29.6,22.0],
+    why:'Fly easy and long, back steady, breaststroke clean, then spend what is left on free. This is the safest way under 3:00 while your fly endurance is still growing.'},
+  {id:'fast',name:'Fast out',tag:'High risk',pct:[21.8,25.2,29.9,23.1],
+    why:'Take fly out hard and bank the time. Breaststroke and free usually give it back, so use this only once your fly is strong.'},
+  {id:'back',name:'Back-half attack',tag:'Breast and free',pct:[23.6,26.0,29.0,21.4],
+    why:'Swim fly and back a touch slower, then attack the breaststroke and free legs. It suits you if your kick and last 50 are your strengths.'}
+];
+
+function sessionFor(dow,pid,weekNo){
+  var lift={base:'3×10',build:'4×6',race:'3×5'}[pid];
+  var contacts={base:40,build:60,race:50}[pid];
+  var testWeek=weekNo%4===1;
+  var wedMain={
+    base:{t:'Main set: IM intervals',m:1200,items:['4 rounds of three 100s: 50 fly + 50 back, 50 back + 50 breast, 50 breast + 50 free','20 s rest after each 100, 60 s after each round','Round 1 smooth, rounds 2 and 3 build, round 4 at 90% effort','Every 100 is two strokes with a real wall transition. Write down your 100 times.']},
+    build:{t:'Main set: IM intervals',m:1400,items:['4×200 IM at threshold pace, 40 s rest','6×100 transition pairs: 3× back + breast, then 3× breast + free, 15 s rest','Threshold means hard but controlled, you can still count strokes','Write down your 200 times so we can watch them drop']},
+    race:{t:'Main set: IM rehearsal',m:1000,items:['2×200 IM at 90% effort, 90 s rest','6×100 transition pairs at goal pace: fly + back, back + breast, breast + free, twice through, 20 s rest','Practise every transition touch exactly as you will race it']}
+  }[pid];
+  var satMain;
+  if(testWeek){
+    satMain={t:'200 IM time trial',m:200,items:[weekNo===1?'Baseline day. One honest 200 IM from a dive. Follow the Controlled build splits in Race Lab.':'Test day. Full 200 IM from a dive, race pacing, no hero fly.','Ask a teammate to call your 50 splits, or use the pace clock at each wall','Swim down 300 m easy straight after, then log the time below']};
+  } else {
+    satMain={
+      base:{t:'Breaststroke + fly conditioning',m:1000,items:['Fly: 6×50, 25 s rest. Fast for the first 10 m, then hold your form to the wall','Breast: 6×50, 25 s rest. Narrow kick, long pullout, each 50 faster than the last','4×100: 50 fly then 50 breast, 30 s rest. This is the combination that breaks down when you are tired','Keep the same stroke count on every 50']},
+      build:{t:'Breaststroke + fly threshold',m:800,items:['Fly: 8×50, 25 s rest. Same time on every rep, last 2 faster','Breast: 8×50, 20 s rest. Hold your pullout and kick timing even when tired','Stop a set early if the stroke falls apart, quality beats volume']},
+      race:{t:'Breaststroke + fly at goal pace',m:600,items:['Fly: 4×50 at the fly split in Race Lab, 30 s rest','Breast: 4×50 at the breast split in Race Lab, 30 s rest','2× fly + back and 2× breast + free as 100s at race pace, 25 s rest','Last 15 m of every swim is all out']}
+    }[pid];
+  }
+  var satNote=testWeek
+    ?(weekNo===1?'Today I want one honest 200 IM. This number is where we start, so pace it, do not chase it.':'Test day. We compare this one to your last and see what moved.')
+    :'Saturday is for speed, with the most work on breaststroke and fly. Rest fully between fast reps, and stop a set when the stroke falls apart.';
+  var S={
+    0:{title:'Lower-Body Strength',min:60,note:'Strong legs give you a better start, faster walls and a real breaststroke kick. Leave one or two reps in the tank, you swim on Wednesday.',blocks:[
+      {t:'Warm-up',items:['5 min easy bike or brisk walk','2×10 bodyweight squats and 2×10 glute bridges','10 leg swings each direction, each leg']},
+      {t:'Main lifts',items:['Smith machine squat: '+lift+' at RPE 7–8, 2 s down, fast up','Smith machine Romanian deadlift: 3×8, flat back, feel the hamstrings','Smith machine split squat, back foot on a bench: 3×8 each leg','Smith machine calf raise, toes on a plate or low step: 3×12, full range']},
+      {t:'Core',items:['Dead bug: 3×10 each side','Side plank: 3×30 s each side','Hollow hold: 3×20 s']},
+      {t:'Cool-down',items:['Hip flexor stretch: 2×45 s each side','Ankle rocks: 2×10 each side, breaststroke kick needs ankle range']}
+    ]},
+    1:{title:'Upper-Body Strength',min:55,note:'Shoulders are your savings account. Choose clean reps over heavy ones, and stop any set where the shoulder pinches.',blocks:[
+      {t:'Warm-up',items:['Cable external rotation, elbow at your side, light: 2×12 each arm','Scap pull-ups on the bar: 2×8, hang and pull the shoulder blades down','Scap push-ups: 2×10']},
+      {t:'Main lifts',items:['Pull-up (or cable lat pulldown if you cannot do the reps yet): '+(pid==='base'?'3×8':pid==='build'?'4×6':'3×5'),'Smith machine bench press: 3×8','Single-arm cable row: 3×10 each arm','Half-kneeling single-arm cable press: 3×8 each arm']},
+      {t:'Shoulder health',items:['Y, T and W raises lying face down on a bench, no weight: 2×8 each','Cable face pull: 3×12']},
+      {t:'Core',items:['Pallof press: 3×10 each side','Plank with shoulder taps: 3×20','Hanging knee raise: 3×10']}
+    ]},
+    2:{title:'Rest Day',min:20,note:'Rest is training. Your body does the adapting today, so let it. Anything sharp or lingering in a shoulder, knee or back, write it below and tell me before Wednesday.',blocks:[
+      {t:'Recovery basics',items:['8 hours or more of sleep tonight','Protein and carbohydrate at every meal','Drink water through the day','Easy 20 minute walk, optional']},
+      {t:'Check in',items:['Any sore spots or niggles? Note them below']}
+    ]},
+    3:{title:'Swim 1: Technique + IM Intervals',min:80,note:'Technique first while you are fresh, then IM intervals. The rests are short on purpose, so you practise good transitions when a little tired.',blocks:[
+      {t:'Warm-up',m:800,items:['400 easy swim','4×50 kick, your choice of stroke','4×50 drill or swim: fly, back, breast, free']},
+      {t:'Technique',m:700,items:['Fly: 4×25 (3 kick, 1 swim), press the chest and keep a steady rhythm','Back: 4×50 catch-up, 5 kicks off each wall, hips up','Breast: 4×50 with the timing 1 pull, 1 kick, glide until the speed drops','Free: 4×50 breathing both sides, long glide']},
+      wedMain,
+      {t:'Cool-down',m:200,items:['200 easy, any stroke']}
+    ]},
+    4:{title:'Plyometrics + Power',min:45,note:'Fast beats tired. Rest fully between sets and stop a set the moment height or speed drops. Today\'s foot-contact budget is about '+contacts+'.',blocks:[
+      {t:'Warm-up',items:['Jumping jacks or fast marching: 3 min','Ankle hops: 2×15','Hip and ankle mobility: 3 min']},
+      {t:'Jumps',items:['Jump onto a flat bench, step down: 4×4 (press on it first to check it is stable)','Broad jump, stick the landing: 4×3','Lateral bound: 3×5 each side','Jump squat to a streamline reach, like a start: 3×5']},
+      {t:'Upper power',items:['Explosive push-up, hands leave the floor: 3×5','Cable straight-arm pulldown, fast down and slow back up: 3×8','Cable row, pull fast and return in 2 s: 3×6']},
+      {t:'Core power',items:['Cable woodchop, rotate fast and return slowly: 3×6 each side']},
+      {t:'Cool-down',items:['Calf and hip flexor stretch: 2×30 s each side']}
+    ]},
+    5:{title:'Mobility + Recovery',min:35,note:'The last day before speed day. Move well, breathe, and arrive at the pool fresh.',blocks:[
+      {t:'Upper back and shoulders',items:['Open book: 2×8 each side','Wall slide: 2×10','Shoulder circles, slow and large: 2×5 each direction','Doorway chest stretch: 2×30 s']},
+      {t:'Hips and ankles',items:['90/90 hip switch: 2×8','Kneeling hip flexor stretch: 2×30 s each side','Kneeling toe-point stretch for fly and free kick: 2×30 s','Knee-to-wall ankle rock for breaststroke kick: 2×10 each side']},
+      {t:'Easy movement',items:['15 to 20 min walk or easy bike','Foam roll calves, quads and upper back, optional']}
+    ]},
+    6:{title:'Swim 2: Speed + Breast and Fly',min:75,note:satNote,blocks:[
+      {t:'Warm-up',m:900,items:['500 easy mixed swim','6×50: 25 drill, 25 build','4×25 fast from a push-off']},
+      {t:'Speed',m:150,items:['6×25 maximum speed, 45 s rest','Fly with a dive on reps 1, 3 and 5','Breaststroke from a push-off on reps 2, 4 and 6']},
+      satMain
+    ].concat(testWeek?[]:[{t:'Kick',m:300,items:['6×50 kick, 20 s rest: 3 with fly kick on your side or back, 3 with breaststroke kick on your back']}]).concat([{t:'Cool-down',m:300,items:['300 easy, any stroke']}])}
+  };
+  return S[dow];
+}
+
+/* ---------- state + storage ---------- */
+const DEFAULTS={goal:180,baseline:null,pool:50,startDate:'2026-10-16',strategy:'controlled',raceTarget:179,sprint:{free:37.8,breast:64}};
+const S={tab:'today',date:todayStr(),settings:Object.assign({},DEFAULTS),days:{},swims:{},races:{},
+  demo:false,view:'week',whatif:[0,0,0,0],sim:null,simSpeed:4,modal:null,confirm:null,typing:false,chart:null};
+try{var t0=localStorage.getItem('sub3im.tab');if(t0==='today'||t0==='progress'||t0==='race'||t0==='clock')S.tab=t0;}catch(e){}
+S.clk=null;S.clkKey=null;S.clkTimer=null;S.clkStopArm=false;
+S.clkCfg={mode:'rest',rounds:1,reps:6,rest:20,sendoff:90,roundRest:60,sound:true};
+try{var cj=JSON.parse(localStorage.getItem('sub3im.clk')||'null');if(cj&&typeof cj==='object')Object.assign(S.clkCfg,cj);}catch(e){}
+
+const LKEY='sub3im.v1';
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify({settings:S.settings,days:S.days,swims:S.swims,races:S.races}));}catch(e){}}
+const STANDALONE=true;
+function seedStart(){
+  S.settings=Object.assign({},DEFAULTS,{baseline:276.17});
+  S.swims['start-profile']={date:'2026-10-27',total:276.17,splits:[50.62,74.02,83.62,67.91],kind:'trial',note:'Starting split profile, all-out 50s',createdAt:1792000000000};
+  saveLocal();
+}
+function loadLocal(){
+  try{
+    var j=JSON.parse(localStorage.getItem(LKEY)||'null');
+    if(j){S.settings=Object.assign({},DEFAULTS,j.settings||{});S.days=j.days||{};S.swims=j.swims||{};S.races=j.races||{};}
+    else if(STANDALONE){seedStart();}
+  }catch(e){if(STANDALONE) seedStart();}
+}
+function backupText(){return JSON.stringify({app:'sub3-im-coach',v:1,exportedAt:new Date().toISOString(),settings:S.settings,days:S.days,swims:S.swims,races:S.races});}
+function restoreText(txt){
+  var j;try{j=JSON.parse(txt);}catch(e){toast('That is not a backup. Copy the whole text and try again.');return;}
+  if(!j||j.app!=='sub3-im-coach'||typeof j.swims!=='object'){toast('That is not a backup from this app.');return;}
+  Object.assign(S.swims,j.swims||{});Object.assign(S.days,j.days||{});Object.assign(S.races,j.races||{});
+  if(j.settings) S.settings=Object.assign({},DEFAULTS,j.settings);
+  saveLocal();toast('Backup restored: '+Object.keys(j.swims||{}).length+' swims, '+Object.keys(j.days||{}).length+' sessions.');render();
+}
+function backupHtml(){
+  return '<section><div class="sec-title" style="margin-bottom:4px">Backup</div><p class="muted small">Your log lives only in this browser on this phone. Download a backup now and then, and before you clear Safari data or change phone.</p>'+
+    '<div class="btn-row" style="margin-top:8px"><button class="btn" data-act="bkDownload">Download backup</button><button class="btn ghost" data-act="bkCopy">Copy backup text</button></div>'+
+    '<div class="field" style="margin-top:12px"><label for="bkFile">Restore from a backup file</label><input type="file" id="bkFile" accept=".json,application/json,text/plain"></div>'+
+    '<div class="field" style="margin-top:8px"><label for="bkText">Or paste backup text</label><textarea id="bkText" placeholder="Paste the copied backup here"></textarea></div>'+
+    '<div class="btn-row" style="margin-top:8px"><button class="btn ghost" data-act="bkRestore">Restore pasted text</button></div></section>';
+}
+const clone=function(o){return JSON.parse(JSON.stringify(o));};
+
+const Store={mode:'local',base:null,q:{},pending:new Set(),
+  enqueue:function(key,fn){
+    var self=this;this.pending.add(key);
+    var prev=this.q[key]||Promise.resolve();
+    var run=prev.then(fn).catch(function(e){console.error(e);toast('That did not save. Check your connection and try again.');});
+    this.q[key]=run;
+    run.then(function(){if(self.q[key]===run){delete self.q[key];self.pending.delete(key);}});
+  },
+  set:function(coll,id,data){
+    if(this.mode!=='db'){saveLocal();return;}
+    var self=this,d=clone(data);
+    this.enqueue(coll+'/'+id,function(){return self.base.collection(coll).doc(id).set(d);});
+  },
+  del:function(coll,id){
+    if(this.mode!=='db'){saveLocal();return;}
+    var self=this;
+    this.enqueue(coll+'/'+id,function(){return self.base.collection(coll).doc(id).delete();});
+  },
+  settings:function(){
+    if(this.mode!=='db'){saveLocal();return;}
+    var self=this,d=clone(S.settings);
+    this.enqueue('app',function(){return self.base.set(d);});
+  }
+};
+function mergeColl(target,snap,name){
+  var next={};
+  snap.docs.forEach(function(d){next[d.id]=clone(d.data());});
+  Store.pending.forEach(function(k){
+    if(k.indexOf(name+'/')===0){var id=k.slice(name.length+1);if(id in target) next[id]=target[id];else delete next[id];}
+  });
+  return next;
+}
+async function initStore(){
+  var db=null,uid=null;
+  try{
+    var c=window.claude;
+    if(c&&c.use){db=await c.use('db');var u=await c.use('user');uid=u?await u.id():null;}
+  }catch(e){db=null;}
+  if(db&&uid){
+    Store.mode='db';Store.base=db.doc('data/users/'+uid+'/app');
+    var fail=function(e){console.warn(e);};
+    Store.base.onSnapshot(function(s){
+      if(!Store.pending.has('app')&&s.exists){S.settings=Object.assign({},DEFAULTS,s.data());}
+      scheduleRender();
+    },fail);
+    ['days','swims','races'].forEach(function(name){
+      Store.base.collection(name).onSnapshot(function(q){S[name]=mergeColl(S[name],q,name);scheduleRender();},fail);
+    });
+  } else {Store.mode='local';loadLocal();}
+  paintSync();scheduleRender();
+}
+function paintSync(){
+  var el=$('#sync');
+  el.className='sync'+(Store.mode==='db'?'':' local');
+  el.lastChild.textContent=Store.mode==='db'?'Saved to your account':'Saved on this device only';
+}
+let toastTimer=null;
+function toast(msg){
+  var t=$('#toast');t.innerHTML='<div>'+esc(msg)+'</div>';
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.innerHTML='';},3200);
+}
+
+/* ---------- data helpers ---------- */
+function ensureDay(date){
+  if(!S.days[date]) S.days[date]={checks:{},rpe:null,note:'',complete:false};
+  if(!S.days[date].checks) S.days[date].checks={};
+  return S.days[date];
+}
+function saveDay(date){Store.set('days',date,S.days[date]);}
+function realSwims(){
+  return Object.keys(S.swims).map(function(id){return Object.assign({id:id},S.swims[id]);}).sort(function(a,b){
+    return a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0);
+  });
+}
+function demoSwims(){
+  var times=[214.8,211.6,209.9,207.2,205.8,203.4,201.9,199.6];
+  var split=[[47.2,54.6,63.0,50.0],[46.5,53.9,62.4,48.8],[46.0,53.4,62.0,48.5],[45.2,52.6,61.2,48.2],[44.8,52.4,60.9,47.7],[44.0,51.6,60.4,47.4],[43.6,51.2,60.0,47.1],[43.1,50.6,59.1,46.8]];
+  var base=todayStr();
+  return times.map(function(t,i){
+    var s=split[i].slice();var sum=s.reduce(function(a,b){return a+b;},0);s[3]=Math.round((s[3]+(t-sum))*100)/100;
+    return {id:'demo'+i,date:addDays(base,-98+14*i),total:t,splits:s,kind:'trial',note:i===0?'Baseline test':''};
+  });
+}
+function allSwims(){return S.demo?demoSwims():realSwims();}
+function buckets(view,swims){
+  var map=new Map();
+  swims.forEach(function(s){
+    var key=view==='day'?s.id:view==='week'?weekStart(s.date):s.date.slice(0,7);
+    if(!map.has(key)) map.set(key,{key:key,best:s.total,items:[],date:s.date});
+    var b=map.get(key);b.items.push(s);if(s.total<b.best) b.best=s.total;
+  });
+  var list=Array.from(map.values()).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0;});
+  list.forEach(function(b){
+    var d=fromStr(b.date);
+    b.label=view==='day'?labelDate(b.date):view==='week'?'Week of '+shortDate(b.key):MON3[d.getMonth()]+' '+d.getFullYear();
+    b.axis=view==='month'?MON3[d.getMonth()]:shortDate(view==='week'?b.key:b.date);
+  });
+  return list;
+}
+function sessionsIn(view,key){
+  if(S.demo||view==='day') return null;
+  var n=0;
+  Object.keys(S.days).forEach(function(ds){
+    var d=S.days[ds];if(!d.complete||fromStr(ds).getDay()===2) return;
+    if(view==='week'?weekStart(ds)===key:ds.slice(0,7)===key) n++;
+  });
+  return n;
+}
+function trendNote(swims){
+  if(swims.length<3) return '';
+  var t0=fromStr(swims[0].date).getTime(),xs=swims.map(function(s){return (fromStr(s.date).getTime()-t0)/864e5;}),ys=swims.map(function(s){return s.total;});
+  if(xs[xs.length-1]-xs[0]<14) return '';
+  var n=xs.length,mx=xs.reduce(function(a,b){return a+b;},0)/n,my=ys.reduce(function(a,b){return a+b;},0)/n,num=0,den=0;
+  for(var i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)*(xs[i]-mx);}
+  var slope=num/den;if(!(slope<0)) return 'Your times are not dropping yet. That is normal early on, keep the sessions steady.';
+  var perWeek=-slope*7,cur=my+slope*(xs[n-1]-mx);
+  if(cur<S.settings.goal) return 'The trend is already under '+fmt(S.settings.goal,0)+'.';
+  var daysLeft=(S.settings.goal-my)/slope-xs[n-1];
+  if(daysLeft>1100) return 'You are dropping about '+perWeek.toFixed(1)+' s a week. At that pace the goal is more than three years out, so we will sharpen the plan.';
+  var when=new Date(Date.now()+daysLeft*864e5);
+  return 'You are dropping about '+perWeek.toFixed(1)+' s a week. If that holds, you break '+fmt(S.settings.goal,0)+' around '+MON3[when.getMonth()]+' '+when.getFullYear()+'. Treat it as a rough guide.';
+}
+
+/* ---------- renderers ---------- */
+function shell(){
+  return S.tab==='today'?renderToday():S.tab==='progress'?renderProgress():S.tab==='clock'?renderClock():renderRace();
+}
+function renderTabs(){
+  var tabs=[['today','Today'],['progress','Progress'],['race','Race'],['clock','Clock']];
+  $('#tabs').innerHTML=tabs.map(function(t){return '<button class="tab" data-act="tab" data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':'')+'>'+t[1]+(t[0]==='clock'&&clkRunning()?'<span class="tdot" aria-label="running"></span>':'')+'</button>';}).join('');
+}
+function renderToday(){
+  var date=S.date,dow=fromStr(date).getDay();
+  var w=weekNumber(date,S.settings.startDate),ph=phaseFor(w);
+  var ses=sessionFor(dow,ph.id,w);
+  var day=S.days[date]||{},checks=day.checks||{};
+  var total=0,done=0;
+  ses.blocks.forEach(function(b,bi){b.items.forEach(function(_,ii){total++;if(checks[bi+'.'+ii])done++;});});
+  var pct=total?Math.round(done/total*100):0;
+  var meters=ses.blocks.reduce(function(a,b){return a+(b.m||0);},0);
+  var ws=weekStart(date),tstr=todayStr(),testDay=dow===6&&w%4===1;
+  var strip=[0,1,2,3,4,5,6].map(function(i){
+    var ds=addDays(ws,i),dd=S.days[ds]||{},n=Object.keys(dd.checks||{}).length;
+    var cls='dbtn'+(ds===tstr?' today':'')+(i===2?' rest':'');
+    var mk=dd.complete?'<span class="mk done" aria-label="completed">✓</span>':n?'<span class="mk part" aria-label="started"></span>':'<span class="mk"></span>';
+    return '<button class="'+cls+'" data-act="pickDay" data-date="'+ds+'"'+(ds===date?' aria-current="date"':'')+' aria-label="'+DOW[i]+' '+fromStr(ds).getDate()+'"><span class="dn">'+DOW3[i]+'</span><span class="num dd">'+fromStr(ds).getDate()+'</span>'+mk+'</button>';
+  }).join('');
+  var blocks=ses.blocks.map(function(b,bi){
+    return '<section class="block"><div class="bhead"><h3>'+esc(b.t)+'</h3>'+(b.m?'<span class="num bm">'+b.m+' m</span>':'')+'</div><ul class="items">'+
+      b.items.map(function(it,ii){var id=bi+'.'+ii;return '<li><label class="chk"><input type="checkbox" id="c-'+bi+'-'+ii+'" data-check="'+id+'"'+(checks[id]?' checked':'')+'><span>'+esc(it)+'</span></label></li>';}).join('')+'</ul></section>';
+  }).join('');
+  var swimDay=dow===3||dow===6;
+  var rpe=[1,2,3,4,5,6,7,8,9,10].map(function(n){return '<button data-act="rpe" data-v="'+n+'" aria-pressed="'+(day.rpe===n)+'">'+n+'</button>';}).join('');
+  var title=labelDate(date)+(date===tstr?' · Today':'');
+  return '<section class="hero">'+
+    '<div class="eyebrow">Week '+w+' · '+esc(ph.name)+' phase</div>'+
+    '<h2 style="margin-top:6px">'+esc(ses.title)+'</h2>'+
+    '<div class="meta"><span class="num" style="font-size:20px">'+esc(title)+'</span><span class="muted">About '+ses.min+' min'+(meters?' · '+meters.toLocaleString('en-US')+' m':'')+'</span>'+(testDay?'<span class="pill goal">'+(w===1?'Baseline test':'Test day')+'</span>':'')+'</div></section>'+
+    '<section><div class="weekbar"><button class="btn ghost small" data-act="weekPrev" aria-label="Previous week">‹ Week</button><button class="btn ghost small" data-act="goToday"'+(date===tstr?' disabled':'')+'>Back to today</button><button class="btn ghost small" data-act="weekNext" aria-label="Next week">Week ›</button></div><div class="week">'+strip+'</div></section>'+
+    '<section class="callout"><div class="eyebrow">Coach</div><p>'+esc(ses.note)+'</p><p class="muted small">'+esc(ph.focus)+'</p></section>'+
+    '<section><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px"><span class="sec-title">Session</span><span class="muted small">'+done+' of '+total+' done</span></div><div class="rope" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></section>'+
+    '<div class="blocks">'+blocks+'</div>'+
+    '<section class="wrapup"><span class="sec-title">How did it go?</span>'+
+    '<div><div class="lbl" style="margin-bottom:6px">Effort (1 easy, 10 all out)</div><div class="rpe" role="group" aria-label="Effort">'+rpe+'</div></div>'+
+    '<div class="field"><label for="note">Notes for me</label><textarea id="note" placeholder="How the legs felt, what was hard, anything sore">'+esc(day.note||'')+'</textarea></div>'+
+    '<div class="btn-row">'+
+      '<button class="btn" data-act="complete">'+(day.complete?'Completed ✓ Tap to undo':'Mark session complete')+'</button>'+
+      (swimDay?'<button class="btn'+(testDay?'':' ghost')+'" data-act="openLog" data-date="'+date+'">Log a 200 IM time</button>':'')+(swimDay?'<button class="btn ghost" data-act="tab" data-tab="clock">Interval clock</button>':'')+
+    '</div></section>';
+}
+
+function renderProgress(){
+  var swims=allSwims(),goal=S.settings.goal,real=realSwims();
+  var best=swims.length?Math.min.apply(null,swims.map(function(s){return s.total;})):null;
+  var start=S.demo?swims[0].total:(S.settings.baseline!=null?S.settings.baseline:(real.length?real[0].total:null));
+  var under=best!=null&&Math.round(best*100)<Math.round(goal*100);
+  var gapTxt=best==null?'–':under?fmt(goal-best)+' s under':fmt(best-goal)+' s to go';
+  var pct=0;if(best!=null&&start!=null&&start>goal){pct=Math.max(0,Math.min(100,Math.round((start-best)/(start-goal)*100)));}
+  if(under) pct=100;
+  var list=buckets(S.view,swims),pts=list.map(function(b){return {y:b.best,axis:b.axis,label:b.label};});
+  S.chart={pts:pts,goal:goal};
+  var viewBtns=['day','week','month'].map(function(v){return '<button data-act="view" data-v="'+v+'" aria-pressed="'+(S.view===v)+'">'+v[0].toUpperCase()+v.slice(1)+'</button>';}).join('');
+  var rows=list.slice().reverse().map(function(b,idx,arr){
+    var i=list.length-1-idx,prev=i>0?list[i-1].best:null,d=prev!=null?b.best-prev:null;
+    var sess=sessionsIn(S.view,b.key),subs=[];
+    if(S.view==='day'){var it=b.items[0];subs.push({trial:'Time trial',race:'Race',practice:'Practice'}[it.kind]||'200 IM');if(it.note) subs.push(it.note);}
+    else{subs.push(b.items.length+(b.items.length===1?' swim':' swims')+' logged');if(sess!=null) subs.push(sess+' of '+(S.view==='week'?6:'about 26')+' sessions');}
+    var del='';
+    if(S.view==='day'&&!S.demo){var id=b.items[0].id;del=S.confirm===id?' · <button class="xbtn bad" data-act="delSwim" data-id="'+id+'">Confirm delete</button> <button class="xbtn" data-act="cancelDel">Cancel</button>':' · <button class="xbtn" data-act="delSwim" data-id="'+id+'">Delete</button>';}
+    return '<div class="row"><div><strong>'+esc(b.label)+'</strong></div><div class="num t">'+fmt(b.best)+'</div><div class="d '+(d==null?'muted':d<0?'good':d>0?'bad':'muted')+'">'+(d==null?'First':fmtDelta(d))+'</div><div class="sub">'+esc(subs.join(' · '))+del+'</div></div>';
+  }).join('');
+  var latest=swims.length?swims[swims.length-1]:null;
+  var splitHtml='';
+  if(latest&&latest.splits){
+    var st=STRATS.find(function(x){return x.id===S.settings.strategy;})||STRATS[0];
+    var plan=legSplits(S.settings.raceTarget,st.pct),mx=Math.max.apply(null,latest.splits.concat(plan))*1.05;
+    splitHtml='<section><div class="sec-title" style="margin-bottom:4px">Where the time is</div><p class="muted small">Latest swim ('+labelDate(latest.date)+') against the '+esc(st.name)+' plan for '+fmt(S.settings.raceTarget)+'. The tick marks the plan.</p>'+
+      STROKES.map(function(s,i){var a=latest.splits[i],p=plan[i];return '<div class="splitrow"><span><span class="dot" style="background:var('+s.v+')"></span>'+s.short+'</span><div class="sbar"><i style="width:'+(a/mx*100)+'%;background:var('+s.v+')"></i><b style="left:'+(p/mx*100)+'%"></b></div><span class="num" style="font-size:19px">'+fmt(a)+' <span class="'+(a-p>0.05?'bad':a-p<-0.05?'good':'muted')+'" style="font-size:14px">'+fmtDelta(a-p)+'</span></span></div>';}).join('')+'</section>';
+  }
+  var sp=S.settings.sprint||{};
+  var stp=STRATS.find(function(x){return x.id===S.settings.strategy;})||STRATS[0],pl=legSplits(S.settings.raceTarget,stp.pct);
+  var sprintLines=STROKES.map(function(s,i){
+    if(sp[s.k]==null) return '';
+    var d=pl[i]-sp[s.k];
+    return '<div class="wall" style="flex-wrap:wrap"><span><span class="dot" style="background:var('+s.v+')"></span>'+s.short+': plan leg '+fmt(pl[i])+', your best 50 '+fmt(sp[s.k])+'</span><span class="num '+(d<0?'bad':'good')+'">'+(d<0?fmt(-d)+' s faster than your best':fmt(d)+' s slower than your best')+'</span></div>';
+  }).join('');
+  var sprintHtml=sprintLines?'<section><div class="sec-title" style="margin-bottom:4px">Plan vs your sprint bests</div><p class="muted small">A leg the plan needs faster than your own all-out 50 is the one to build first.</p><div class="walls" style="margin-top:6px">'+sprintLines+'</div></section>':'';
+  var empty='';
+  if(!swims.length){
+    empty='<div class="empty"><div class="sec-title">No 200 IM times yet</div><p>Your first test is the baseline: one honest 200 IM from a dive. The first Saturday of the plan is set aside for it. Log it here or on the Today page and your chart starts.</p><div class="btn-row"><button class="btn" data-act="openLog" data-date="'+todayStr()+'">Log a 200 IM time</button><button class="btn ghost" data-act="demo">See an example</button></div></div>';
+  }
+  var body=swims.length?
+    '<section><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><span class="sec-title">200 IM progression</span><div class="seg" role="group" aria-label="Group by">'+viewBtns+'</div></div>'+
+    '<p class="muted small" style="margin-bottom:6px">'+(S.view==='day'?'Every swim you logged.':S.view==='week'?'Best time each week.':'Best time each month.')+' Faster is higher.</p>'+
+    '<div class="chart" id="chart" role="img" aria-label="Line chart of your 200 IM times against the goal"></div>'+
+    '<p class="small" style="margin-top:8px">'+esc(trendNote(swims))+'</p></section>'+
+    '<section><div class="sec-title" style="margin-bottom:2px">By '+S.view+'</div><div class="rows">'+rows+'</div></section>'+splitHtml+sprintHtml
+    :empty;
+  var set=S.settings;
+  return (S.demo?'<div class="banner"><span>Example numbers. Nothing here is saved.</span><button class="btn ghost small" style="background:#fff;color:#241A00" data-act="demo">Hide example</button></div>':'')+
+    '<section><div class="board"><div><span class="v num">'+fmt(best)+'</span><span class="l">Best 200 IM</span></div><div><span class="v num" style="color:var(--goal-ink)">'+fmt(goal)+'</span><span class="l">Goal, under</span></div><div><span class="v num '+(under?'good':'')+'">'+(best==null?'–':under?fmt(goal-best):fmt(best-goal))+'</span><span class="l">'+(best==null?'Gap to goal':under?'Seconds under goal':'Seconds to go')+'</span></div></div>'+
+    '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between" class="small muted"><span>Start '+fmt(start)+'</span><span>'+(under?'Goal reached':pct+'% of the way')+'</span></div><div class="rope" style="margin-top:6px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div></div></section>'+
+    body+
+    (swims.length?'<div class="btn-row"><button class="btn" data-act="openLog" data-date="'+todayStr()+'">Log a 200 IM time</button></div>':'')+
+    '<section><div class="sec-title" style="margin-bottom:8px">Setup</div><div class="grid2">'+
+      '<div class="field"><label for="setGoal">Goal time</label><input type="text" id="setGoal" data-set="goal" inputmode="decimal" value="'+esc(fmt(set.goal))+'"></div>'+
+      '<div class="field"><label for="setBase">Starting 200 IM'+(set.baseline==null&&real.length?' (using first logged)':'')+'</label><input type="text" id="setBase" data-set="baseline" inputmode="decimal" placeholder="e.g. 3:25.00" value="'+esc(set.baseline!=null?fmt(set.baseline):'')+'"></div>'+
+      '<div class="field"><label for="setStart">Plan starts</label><input type="date" id="setStart" data-set="startDate" value="'+esc(set.startDate)+'"></div>'+
+      '<div class="field"><label for="setPool">Pool length</label><select id="setPool" data-set="pool"><option value="25"'+(set.pool==25?' selected':'')+'>25 m</option><option value="50"'+(set.pool==50?' selected':'')+'>50 m</option></select></div>'+
+    '</div><p class="muted small" style="margin-top:8px">The plan starts in the Base phase and moves to Build in week 9 and Race-specific in week 21.</p></section>'+backupHtml();
+}
+
+function raceModel(){
+  var st=STRATS.find(function(x){return x.id===S.settings.strategy;})||STRATS[0];
+  var plan=legSplits(S.settings.raceTarget,st.pct);
+  var act=plan.map(function(v,i){return v+S.whatif[i];});
+  var c=0,cum=act.map(function(v){c+=v;return c;});
+  var pc=0,pcum=plan.map(function(v){pc+=v;return pc;});
+  return {st:st,plan:plan,act:act,cum:cum,pcum:pcum,total:c};
+}
+function renderRace(){
+  var set=S.settings,M=raceModel();
+  var strats=STRATS.map(function(s){return '<button class="strat" data-act="strat" data-id="'+s.id+'" aria-pressed="'+(set.strategy===s.id)+'"><span class="n">'+esc(s.name)+'</span><span class="pill" style="justify-self:start">'+esc(s.tag)+'</span><span class="small muted">'+esc(s.why)+'</span></button>';}).join('');
+  var sl=STROKES.map(function(s,i){return '<div class="sl"><span><span class="dot" style="background:var('+s.v+')"></span>'+s.short+'</span><input type="range" id="wi'+i+'" data-wi="'+i+'" min="-2" max="3" step="0.1" value="'+S.whatif[i]+'" aria-label="'+s.name+' split versus plan in seconds"><output id="wiv'+i+'" class="num">'+fmtDelta(S.whatif[i]).replace(' s','')+'</output></div>';}).join('');
+  var races=Object.keys(S.races).map(function(id){return Object.assign({id:id},S.races[id]);}).sort(function(a,b){return a.date<b.date?-1:1;});
+  var raceRows=races.map(function(r){
+    var days=Math.round((fromStr(r.date)-fromStr(todayStr()))/864e5);
+    var when=days>0?'in '+days+' days':days===0?'today':'past';
+    return '<div class="row"><div><strong>'+esc(r.name)+'</strong></div><div class="num t" style="font-size:22px">'+fmt(r.target)+'</div><div class="d muted">'+when+'</div><div class="sub">'+labelDate(r.date)+' · '+esc((STRATS.find(function(x){return x.id===r.strategy;})||STRATS[0]).name)+' · <button class="xbtn" data-act="loadRace" data-id="'+r.id+'">Load plan</button> · '+(S.confirm===r.id?'<button class="xbtn bad" data-act="delRace" data-id="'+r.id+'">Confirm remove</button> <button class="xbtn" data-act="cancelDel">Cancel</button>':'<button class="xbtn" data-act="delRace" data-id="'+r.id+'">Remove</button>')+'</div></div>';
+  }).join('');
+  return '<section><div class="eyebrow">200 IM · '+(set.pool==25?'25 m pool':'50 m pool')+'</div><h2 style="font-size:clamp(34px,9vw,52px);text-transform:uppercase;margin-top:6px">Race Lab</h2>'+
+    '<p class="muted" style="margin-top:6px">'+(set.pool==25?'8 lengths: 3 stroke transitions and 4 same-stroke turns.':'4 lengths: 3 stroke transitions.')+' Pick a strategy, set your target and rehearse the race before you swim it.</p></section>'+
+    '<section><div class="sec-title" style="margin-bottom:8px">Strategy</div><div class="strats">'+strats+'</div></section>'+
+    '<section><div class="grid2"><div class="field"><label for="tgt">Target time</label><input type="text" id="tgt" data-set="raceTarget" inputmode="decimal" value="'+esc(fmt(set.raceTarget))+'"></div></div><p class="muted small" style="margin-top:6px">Aim a second under '+fmt(set.goal,0)+' so one bad turn does not cost you the goal.</p></section>'+
+    '<section id="raceResults"></section>'+
+    '<section><div class="sec-title" style="margin-bottom:2px">What if I am off plan?</div><p class="muted small" style="margin-bottom:8px">Slide a leg faster or slower than plan, in seconds, and watch the finish move.</p><div class="sliders">'+sl+'</div></section>'+
+    '<section class="cues"><div class="sec-title">Leg by leg</div>'+STROKES.map(function(s,i){return '<div class="cue"><span class="pill" style="background:var('+s.v+');color:var('+(i===3?'--on-free':'--on-seg')+')">'+s.short+'</span><span>'+CUES[i]+'</span></div>';}).join('')+'</section>'+
+    '<section class="sim" aria-label="Race simulator"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="sec-title">Race simulator</span><label class="small muted">Speed <select id="simSpeed" data-simspeed style="width:auto;min-height:36px;padding:4px 8px"><option value="1"'+(S.simSpeed==1?' selected':'')+'>Real time</option><option value="4"'+(S.simSpeed==4?' selected':'')+'>4×</option><option value="10"'+(S.simSpeed==10?' selected':'')+'>10×</option></select></label></div>'+
+    '<div class="clock num" id="simClock">0:00.00</div>'+
+    '<div class="track"><div class="tr"><span class="f" id="tr0">Fly</span><span class="b" id="tr1">Back</span><span class="r" id="tr2">Breast</span><span class="s" id="tr3">Free</span></div><div class="marker" id="simMarker"></div></div>'+
+    '<p class="simcue" id="simCue"></p><div class="btn-row" style="justify-content:center"><button class="btn" id="simBtn" data-act="simToggle">Start race</button></div><div class="walls" id="simWalls"></div></section>'+
+    '<section><div class="sec-title" style="margin-bottom:2px">My races</div><p class="muted small">Save the plan above against a meet so it is waiting for you.</p>'+(raceRows?'<div class="rows" style="margin-top:6px">'+raceRows+'</div>':'')+
+    '<form id="raceForm" class="grid2" style="margin-top:10px" autocomplete="off"><div class="field"><label for="raceName">Meet name</label><input type="text" id="raceName" placeholder="Club champs"></div><div class="field"><label for="raceDate">Date</label><input type="date" id="raceDate"></div><div style="align-self:end"><button class="btn" type="submit">Save race plan</button></div></form></section>';
+}
+function paintRace(){
+  var host=$('#raceResults');if(!host) return;
+  var M=raceModel(),goal=S.settings.goal;
+  var ok=Math.round(M.total*100)<Math.round(goal*100),margin=goal-M.total;
+  var moved=S.whatif.some(function(v){return v!==0;});
+  var last=realSwims().filter(function(s){return s.splits;}).pop();
+  var rows=STROKES.map(function(s,i){
+    return '<tr><td><span class="dot" style="background:var('+s.v+')"></span>'+s.short+'</td><td class="num">'+fmt(M.plan[i])+'</td>'+(moved?'<td class="num">'+fmt(M.act[i])+'</td>':'')+'<td class="num">'+fmt(M.cum[i])+'</td>'+(last?'<td class="num muted">'+fmt(last.splits[i])+'</td>':'')+'</tr>';
+  }).join('');
+  host.innerHTML='<div class="result"><span class="num big '+(ok?'good':'bad')+'">'+fmt(M.total)+'</span><span class="'+(ok?'good':'bad')+'" style="font-weight:600">'+(ok?fmt(margin)+' s under '+fmt(goal,0):fmt(-margin)+' s over '+fmt(goal,0))+'</span></div>'+
+    '<div class="tablewrap" style="margin-top:8px"><table class="legs"><thead><tr><th>Leg</th><th>Plan</th>'+(moved?'<th>Your swim</th>':'')+'<th>Total</th>'+(last?'<th>Last trial</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="muted small" style="margin-top:6px">Halfway (100 m) at '+fmt(M.cum[1])+'. These split shapes are starting templates. After each trial I compare yours to them.</p>';
+  simPaint(S.sim&&S.sim.elapsed?S.sim.elapsed:0);
+}
+function simPaint(elapsed){
+  var clock=$('#simClock');if(!clock) return;
+  var M=raceModel();elapsed=Math.max(0,Math.min(elapsed,M.total));
+  var leg=0;while(leg<3&&elapsed>=M.cum[leg]) leg++;
+  var ls=leg?M.cum[leg-1]:0,frac=Math.min(1,(elapsed-ls)/M.act[leg]);
+  var fin=elapsed>=M.total-1e-9;
+  clock.textContent=fmt(elapsed);
+  $('#simMarker').style.left=((leg+frac)/4*100)+'%';
+  for(var i=0;i<4;i++){var t=$('#tr'+i);if(t) t.className=t.className.replace(/\bon\b/g,'').trim()+((elapsed>0&&i===leg)||fin?' on':'');}
+  var started=elapsed>0||(S.sim&&S.sim.run);
+  $('#simCue').textContent=fin?'Finish. Touch hard, then look at the clock.':!started?'Behind the blocks. Take a breath and dive on the signal.':STROKES[leg].name+': '+CUES[leg];
+  var walls='';
+  for(var j=0;j<4;j++){
+    if(elapsed>=M.cum[j]-1e-9&&elapsed>0){
+      var diff=M.cum[j]-M.pcum[j];
+      walls+='<div class="wall"><span>'+(j+1)*50+' m · '+STROKES[j].short+' '+fmt(M.act[j])+'</span><span class="num">'+fmt(M.cum[j])+(Math.abs(diff)>0.004?' <span class="'+(diff<0?'good':'bad')+'">'+fmtDelta(diff)+'</span>':'')+'</span></div>';
+    }
+  }
+  $('#simWalls').innerHTML=walls;
+  var b=$('#simBtn');if(b) b.textContent=S.sim&&S.sim.run?'Reset':fin?'Run it again':'Start race';
+}
+function simTick(now){
+  if(!S.sim||!S.sim.run) return;
+  var M=raceModel(),el=(now-S.sim.start)/1000*S.simSpeed;
+  if(el>=M.total){S.sim.run=false;S.sim.elapsed=M.total;simPaint(M.total);return;}
+  S.sim.elapsed=el;simPaint(el);requestAnimationFrame(simTick);
+}
+function simStop(){if(S.sim){S.sim.run=false;}S.sim=null;}
+
+function drawChart(){
+  var host=$('#chart');if(!host||!S.chart||!S.chart.pts.length){return;}
+  var pts=S.chart.pts,goal=S.chart.goal;
+  var W=Math.max(280,Math.floor(host.clientWidth)),H=250,pl=44,pr=16,pt=22,pb=32;
+  var ys=pts.map(function(p){return p.y;}),lo=Math.min.apply(null,ys.concat([goal])),hi=Math.max.apply(null,ys.concat([goal]));
+  lo=Math.floor((lo-2)/5)*5;hi=Math.ceil((hi+2)/5)*5;if(hi-lo<10) hi=lo+10;
+  var step=(hi-lo)>40?10:5;
+  var X=function(i){return pts.length===1?pl+(W-pl-pr)/2:pl+i*(W-pl-pr)/(pts.length-1);};
+  var Y=function(v){return pt+(v-lo)/(hi-lo)*(H-pt-pb);};
+  var g='';
+  for(var v=lo;v<=hi;v+=step){g+='<line class="gl" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/><text class="ax" x="'+(pl-8)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+fmt(v,0)+'</text>';}
+  var maxLab=Math.max(2,Math.floor((W-pl-pr)/62)),every=Math.max(1,Math.ceil(pts.length/maxLab));
+  for(var i=0;i<pts.length;i++){
+    if(i%every!==0&&i!==pts.length-1) continue;
+    if(i!==pts.length-1&&(pts.length-1-i)<every*0.6) continue;
+    g+='<text class="ax" x="'+X(i)+'" y="'+(H-10)+'" text-anchor="'+(i===0&&pts.length>1?'start':i===pts.length-1&&pts.length>1?'end':'middle')+'">'+esc(pts[i].axis)+'</text>';
+  }
+  var gy=Y(goal);
+  g+='<line class="goalln" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+gy+'" y2="'+gy+'"/><text class="goaltx" x="'+(W-pr)+'" y="'+(gy-6)+'" text-anchor="end">GOAL '+fmt(goal,0)+'</text>';
+  if(pts.length>1) g+='<polyline class="ser" points="'+pts.map(function(p,i){return X(i)+','+Y(p.y);}).join(' ')+'"/>';
+  pts.forEach(function(p,i){
+    var last=i===pts.length-1;
+    g+='<circle class="pt'+(last?' last':'')+'" cx="'+X(i)+'" cy="'+Y(p.y)+'" r="'+(last?6:4.5)+'"><title>'+esc(p.label)+': '+fmt(p.y)+'</title></circle>';
+  });
+  var lp=pts[pts.length-1],lx=X(pts.length-1),anchor=lx>W-60?'end':'middle';
+  g+='<text class="lastv" x="'+(anchor==='end'?lx+4:lx)+'" y="'+(Y(lp.y)+(Y(lp.y)<gy+22?24:-12))+'" text-anchor="'+anchor+'">'+fmt(lp.y)+'</text>';
+  host.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true">'+g+'</svg>';
+}
+
+/* ---------- interval clock ---------- */
+const CLK_IN=5;
+const CLK_PRESETS=[
+  {n:'Wed base: 4 rounds of 3×100',c:{mode:'rest',rounds:4,reps:3,rest:20,roundRest:60}},
+  {n:'Wed build: 4×200 IM, 40 s rest',c:{mode:'rest',rounds:1,reps:4,rest:40,roundRest:60}},
+  {n:'6×100 pairs, 15 s rest',c:{mode:'rest',rounds:1,reps:6,rest:15,roundRest:60}},
+  {n:'Race: 6×100, 20 s rest',c:{mode:'rest',rounds:1,reps:6,rest:20,roundRest:60}},
+  {n:'200 IM at 90%, 90 s rest',c:{mode:'rest',rounds:1,reps:2,rest:90,roundRest:60}},
+  {n:'Sat: 6×50, 25 s rest',c:{mode:'rest',rounds:1,reps:6,rest:25,roundRest:60}},
+  {n:'Sat: 8×50, 20 s rest',c:{mode:'rest',rounds:1,reps:8,rest:20,roundRest:60}},
+  {n:'Speed: 6×25, 45 s rest',c:{mode:'rest',rounds:1,reps:6,rest:45,roundRest:60}}
+];
+let AC=null,wl=null,stopTimer=null;
+function saveClk(){try{localStorage.setItem('sub3im.clk',JSON.stringify(S.clkCfg));}catch(e){}}
+function clkRunning(){return !!(S.clk&&S.clk.phase!=='done');}
+function dur(s){return s<60?s+' s':fmt(s,0);}
+function mmss(sec){return fmt(Math.max(0,Math.ceil(sec-1e-9)),0);}
+function clkBeep(kind){
+  if(!S.clkCfg.sound||!AC) return;
+  try{
+    var o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+    var d=kind==='go'?0.5:kind==='wall'?0.09:0.14;
+    o.type='sine';o.frequency.value=kind==='go'?1046:kind==='wall'?560:740;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.02);
+  }catch(e){}
+}
+async function acquireWake(){
+  try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',function(){wl=null;});}}catch(e){wl=null;}
+}
+function releaseWake(){try{if(wl) wl.release();}catch(e){}wl=null;}
+function clkCount(c,rem){var s=Math.ceil(rem-1e-9);if(s!==c.last){if(s>=1&&s<=3) clkBeep('tick');c.last=s;}}
+function clkStartSwim(t0){var c=S.clk;c.phase='swim';c.t0=t0;c.last=null;c.logged=null;}
+function clkFinish(){
+  var c=S.clk;c.phase='done';clearInterval(S.clkTimer);S.clkTimer=null;releaseWake();clkBeep('go');
+  renderTabs();paintClock();
+}
+function clkAfterRep(t0next){
+  var c=S.clk,cf=S.clkCfg,now=performance.now();
+  var lastRep=c.rep>=cf.reps,lastRound=c.round>=cf.rounds;
+  if(lastRep&&lastRound) return clkFinish();
+  if(lastRep){c.phase='roundrest';c.t0=t0next||now;c.last=null;clkBeep('wall');return paintClock();}
+  if(cf.mode==='rest'){c.phase='rest';c.t0=now;c.last=null;return paintClock();}
+  c.rep++;clkBeep('go');clkStartSwim(t0next||now);paintClock();
+}
+function clkSkipRest(){
+  var c=S.clk,now=performance.now();
+  if(!c) return;
+  if(c.phase==='rest'){c.rep++;}else if(c.phase==='roundrest'){c.round++;c.rep=1;}else return;
+  clkBeep('go');clkStartSwim(now);paintClock();
+}
+function clkTick(){
+  var c=S.clk;if(!c||c.phase==='done') return;
+  var cf=S.clkCfg,now=performance.now(),el=(now-c.t0)/1000;
+  if(c.phase==='countin'){clkCount(c,CLK_IN-el);if(el>=CLK_IN){clkBeep('go');clkStartSwim(c.t0+CLK_IN*1000);}}
+  else if(c.phase==='swim'&&cf.mode==='sendoff'){clkCount(c,cf.sendoff-el);if(el>=cf.sendoff) clkAfterRep(c.t0+cf.sendoff*1000);}
+  else if(c.phase==='rest'){clkCount(c,cf.rest-el);if(el>=cf.rest){c.rep++;clkBeep('go');clkStartSwim(c.t0+cf.rest*1000);}}
+  else if(c.phase==='roundrest'){clkCount(c,cf.roundRest-el);if(el>=cf.roundRest){c.round++;c.rep=1;clkBeep('go');clkStartSwim(c.t0+cf.roundRest*1000);}}
+  paintClock();
+}
+function clkWall(){
+  var c=S.clk,cf=S.clkCfg;
+  if(!c||c.phase!=='swim'||c.logged!=null) return;
+  var el=(performance.now()-c.t0)/1000;
+  c.logged=el;c.times.push({round:c.round,rep:c.rep,t:Math.round(el*10)/10});clkBeep('wall');
+  if(cf.mode==='rest') clkAfterRep(null);
+  else if(c.rep>=cf.reps&&c.round>=cf.rounds) clkFinish();
+  else paintClock();
+}
+function clkStart(){
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended') AC.resume();}catch(e){AC=null;}
+  acquireWake();
+  S.clkStopArm=false;
+  S.clk={phase:'countin',round:1,rep:1,t0:performance.now(),times:[],last:null,logged:null,noted:false};
+  clearInterval(S.clkTimer);S.clkTimer=setInterval(clkTick,100);
+  renderTabs();render();
+}
+function clkStop(){
+  clearInterval(S.clkTimer);S.clkTimer=null;releaseWake();S.clk=null;S.clkStopArm=false;
+  renderTabs();render();
+}
+function renderClock(){
+  var cf=S.clkCfg,run=clkRunning(),dis=run?' disabled':'';
+  var chips=CLK_PRESETS.map(function(p,i){return '<button class="chip" data-act="clkPreset" data-i="'+i+'"'+dis+'>'+esc(p.n)+'</button>';}).join('');
+  var second=cf.mode==='rest'
+    ?'<div class="field"><label for="clkRest">Rest between reps</label><input type="text" id="clkRest" data-clk="rest" inputmode="decimal" value="'+esc(fmt(cf.rest,0))+'"'+dis+'></div>'
+    :'<div class="field"><label for="clkSend">Send-off every</label><input type="text" id="clkSend" data-clk="sendoff" inputmode="decimal" value="'+esc(fmt(cf.sendoff,0))+'"'+dis+'></div>';
+  var hint=cf.mode==='rest'
+    ?'Tap Wall when you touch. The rest countdown starts, and the next rep begins by itself with a beep.'
+    :'The clock sends you every time. Tap Wall to log your swim time. Your rest is whatever is left before the next send-off.';
+  return '<section><div class="eyebrow">Pace clock</div><h2 style="font-size:clamp(34px,9vw,52px);text-transform:uppercase;margin-top:6px">Interval Clock</h2><p class="muted" style="margin-top:6px">'+hint+'</p></section>'+
+    '<section id="clkLive"></section>'+
+    '<section class="callout"><div class="sec-title">Set up your set</div>'+
+      '<div class="chips" style="margin-top:4px">'+chips+'</div>'+
+      '<div style="margin-top:8px"><div class="seg" role="group" aria-label="Clock mode"><button data-act="clkMode" data-v="rest" aria-pressed="'+(cf.mode==='rest')+'"'+dis+'>Rest</button><button data-act="clkMode" data-v="sendoff" aria-pressed="'+(cf.mode==='sendoff')+'"'+dis+'>Send-off</button></div></div>'+
+      '<div class="grid2" style="margin-top:8px">'+
+        '<div class="field"><label for="clkRounds">Rounds</label><input type="text" id="clkRounds" data-clk="rounds" inputmode="numeric" value="'+cf.rounds+'"'+dis+'></div>'+
+        '<div class="field"><label for="clkReps">Reps per round</label><input type="text" id="clkReps" data-clk="reps" inputmode="numeric" value="'+cf.reps+'"'+dis+'></div>'+
+        second+
+        '<div class="field"><label for="clkRR">Rest between rounds</label><input type="text" id="clkRR" data-clk="roundRest" inputmode="decimal" value="'+esc(fmt(cf.roundRest,0))+'"'+dis+'></div>'+
+      '</div>'+
+      '<div style="margin-top:8px"><button class="chip" data-act="clkSound" aria-pressed="'+cf.sound+'">Beeps '+(cf.sound?'on':'off')+'</button></div>'+
+      '<p class="muted small" style="margin-top:6px">'+(run?'Stop the set to change these. ':'')+'Type times as seconds (20) or minutes and seconds (1:30). On iPhone, beeps follow the silent switch, so turn silent mode off. Keep the screen on, the clock may pause if the phone locks.</p></section>';
+}
+function clkStructure(){
+  var c=S.clk,cf=S.clkCfg,multi=cf.rounds>1,face='',btns='',log='';
+  if(!c){
+    face='<div class="clkface ph-ready"><div class="clklabel">Ready</div><div class="clkbig num">'+(multi?cf.rounds+' × ':'')+cf.reps+'</div><div class="clksub">'+(cf.mode==='rest'?dur(cf.rest)+' rest':'every '+dur(cf.sendoff))+(multi?' · '+dur(cf.roundRest)+' between rounds':'')+'</div></div>';
+    btns='<button class="btn clkmain" data-act="clkStart">Start set</button>';
+  } else if(c.phase==='done'){
+    var ts=c.times.map(function(x){return x.t;});
+    var inner='<div class="clksub">No wall times were logged.</div>';
+    if(ts.length){
+      var best=Math.min.apply(null,ts),avg=ts.reduce(function(a,b){return a+b;},0)/ts.length,fade=ts[ts.length-1]-ts[0];
+      inner='<div class="board" style="width:100%;margin-top:6px"><div><span class="v num">'+fmt(best,1)+'</span><span class="l">Best</span></div><div><span class="v num">'+fmt(avg,1)+'</span><span class="l">Average</span></div><div><span class="v num '+(fade>0.05?'bad':fade<-0.05?'good':'')+'">'+(ts.length>1?fmtDelta(fade).replace(' s',''):'–')+'</span><span class="l">Last vs first</span></div></div>';
+    }
+    face='<div class="clkface ph-done"><div class="clklabel">Set done</div>'+inner+'</div>';
+    btns='<button class="btn clkmain" data-act="clkNew">New set</button>'+(ts.length&&!c.noted?'<button class="btn ghost" data-act="clkNote">Add times to today\'s notes</button>':'');
+  } else {
+    var label={countin:'Get ready',swim:'Swim',rest:'Rest',roundrest:'Round rest'}[c.phase];
+    var prog=(multi?'Round '+c.round+' of '+cf.rounds+' · ':'')+'Rep '+c.rep+' of '+cf.reps;
+    if(c.phase==='rest') prog='Next: '+(multi?'round '+c.round+', ':'')+'rep '+(c.rep+1)+' of '+cf.reps;
+    if(c.phase==='roundrest') prog='Next: round '+(c.round+1)+' of '+cf.rounds+', rep 1';
+    if(c.phase==='countin') prog='Starts at zero';
+    face='<div class="clkface ph-'+c.phase+'"><div class="clklabel">'+label+'</div><div class="clkbig num" id="clkBig"></div><div class="clksub" id="clkSub"></div><div class="clkprog">'+prog+'</div></div>';
+    if(c.phase==='countin') btns='<button class="btn clkmain" disabled>Get ready</button>';
+    else if(c.phase==='swim') btns='<button class="btn clkmain" data-act="clkWall"'+(c.logged!=null?' disabled':'')+'>Wall</button>';
+    else btns='<button class="btn clkmain" data-act="clkSkip">Skip rest</button>';
+    btns+='<button class="btn ghost small" data-act="clkStop">'+(S.clkStopArm?'Tap again to stop the set':'Stop set')+'</button>';
+  }
+  if(c&&c.times.length){
+    log='<div class="sec-title" style="margin-top:14px">Times</div><div class="rows" style="margin-top:4px">'+c.times.map(function(x,i){
+      var d=i?x.t-c.times[i-1].t:null;
+      return '<div class="row"><div>'+(multi?'Round '+x.round+' · ':'')+'Rep '+x.rep+'</div><div class="num t" style="font-size:22px">'+fmt(x.t,1)+'</div><div class="d '+(d==null?'muted':d<0?'good':d>0?'bad':'muted')+'">'+(d==null?'':fmtDelta(d).replace(' s',''))+'</div></div>';
+    }).reverse().join('')+'</div>';
+  }
+  return face+'<div class="clkstack">'+btns+'</div>'+log;
+}
+function paintClock(){
+  var host=$('#clkLive');if(!host) return;
+  var c=S.clk,cf=S.clkCfg;
+  var key=c?[c.phase,c.round,c.rep,c.logged!=null,c.times.length,c.noted,S.clkStopArm].join('|'):'ready|'+(S.clkStopArm?1:0)+'|'+cf.mode+cf.rounds+cf.reps+cf.rest+cf.sendoff+cf.roundRest;
+  if(key!==S.clkKey){S.clkKey=key;host.innerHTML=clkStructure();}
+  if(!c) return;
+  var big=$('#clkBig'),sub=$('#clkSub');if(!big||!sub) return;
+  var el=(performance.now()-c.t0)/1000,bt='',st='';
+  if(c.phase==='countin'){bt=mmss(CLK_IN-el);}
+  else if(c.phase==='swim'){
+    if(cf.mode==='rest'){bt=fmt(el,1);st='Touch the wall, then tap Wall';}
+    else{bt=mmss(cf.sendoff-el);st=c.logged!=null?'Your swim '+fmt(c.logged,1):'Swim '+fmt(el,1);}
+  } else if(c.phase==='rest'){bt=mmss(cf.rest-el);st='Next rep starts at zero';}
+  else if(c.phase==='roundrest'){bt=mmss(cf.roundRest-el);st='Next round starts at zero';}
+  big.textContent=bt;sub.textContent=st;
+}
+
+/* ---------- modal ---------- */
+function openLog(date){
+  S.modal={date:date||todayStr()};
+  var m=$('#modal');m.hidden=false;
+  m.innerHTML='<div class="scrim" data-act="closeModal"></div><form class="sheet" id="logForm" role="dialog" aria-modal="true" aria-labelledby="logT" autocomplete="off">'+
+    '<h3 id="logT">Log a 200 IM</h3>'+
+    '<div class="grid2"><div class="field"><label for="lgDate">Date</label><input type="date" id="lgDate" value="'+esc(S.modal.date)+'"></div>'+
+    '<div class="field"><label for="lgKind">Type</label><select id="lgKind"><option value="trial">Time trial</option><option value="race">Race</option><option value="practice">Practice swim</option></select></div></div>'+
+    '<div class="field"><label>50 splits, optional</label><div class="splits4">'+STROKES.map(function(s,i){return '<input type="text" inputmode="decimal" id="lgS'+i+'" data-split placeholder="'+s.short+'" aria-label="'+s.name+' split">';}).join('')+'</div></div>'+
+    '<div class="field"><label for="lgTotal">Total time</label><input type="text" id="lgTotal" inputmode="decimal" placeholder="2:59.45"></div>'+
+    '<div class="field"><label for="lgNote">Note, optional</label><input type="text" id="lgNote" placeholder="Meet name, how it felt"></div>'+
+    '<div class="err" id="lgErr" role="alert"></div>'+
+    '<div class="btn-row"><button class="btn" type="submit">Save time</button><button class="btn ghost" type="button" data-act="closeModal">Cancel</button></div></form>';
+  setTimeout(function(){var f=$('#lgS0');if(f) f.focus();},30);
+}
+function closeModal(){S.modal=null;var m=$('#modal');m.hidden=true;m.innerHTML='';}
+function submitLog(){
+  var err=function(t){$('#lgErr').textContent=t;};
+  var date=$('#lgDate').value;if(!date) return err('Pick the date of the swim.');
+  var sp=[0,1,2,3].map(function(i){return $('#lgS'+i).value.trim();});
+  var filled=sp.filter(Boolean).length,splits=null,total=parseTime($('#lgTotal').value);
+  if(filled>0){
+    if(filled<4) return err('Fill in all four splits, or leave them all empty.');
+    splits=sp.map(parseTime);
+    if(splits.some(function(x){return !(x>10&&x<200);})) return err('One of the splits looks off. Enter seconds like 41.2 or 1:05.3.');
+    var sum=Math.round(splits.reduce(function(a,b){return a+b;},0)*100)/100;
+    if(isFinite(total)&&Math.abs(total-sum)>0.06) return err('The splits add up to '+fmt(sum)+' but the total says '+fmt(total)+'. Fix one of them.');
+    total=sum;
+  }
+  if(!isFinite(total)||total<90||total>600) return err('Enter the total like 2:59.45.');
+  var id='s'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);
+  S.swims[id]={date:date,total:Math.round(total*100)/100,splits:splits,kind:$('#lgKind').value,note:$('#lgNote').value.trim(),createdAt:Date.now()};
+  Store.set('swims',id,S.swims[id]);
+  if(S.demo) S.demo=false;
+  closeModal();toast('Saved '+fmt(total)+'. Nice work.');render();
+}
+
+/* ---------- render engine ---------- */
+let rq=false;
+function scheduleRender(){if(rq) return;rq=true;requestAnimationFrame(function(){rq=false;if(S.typing||S.modal&&false) return;render();});}
+function render(){
+  var ae=document.activeElement,fid=ae&&ae.id&&$('#app').contains(ae)?ae.id:null,ss=null,se=null;
+  try{if(fid&&ae.selectionStart!=null){ss=ae.selectionStart;se=ae.selectionEnd;}}catch(e){}
+  var sy=window.scrollY;
+  renderTabs();
+  $('#app').innerHTML=shell();
+  if(fid){var n=document.getElementById(fid);if(n){try{n.focus({preventScroll:true});if(ss!=null) n.setSelectionRange(ss,se);}catch(e){}}}
+  if(Math.abs(window.scrollY-sy)>1) window.scrollTo(0,sy);
+  if(S.tab==='progress') drawChart();
+  if(S.tab==='race') paintRace();
+  if(S.tab==='clock'){S.clkKey=null;paintClock();}
+}
+
+/* ---------- events ---------- */
+function setTab(t){
+  if(S.sim&&S.sim.run) simStop();
+  S.tab=t;S.confirm=null;try{localStorage.setItem('sub3im.tab',t);}catch(e){}
+  render();window.scrollTo(0,0);
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-act]');if(!t) return;
+  var a=t.dataset.act;
+  if(a==='tab') return setTab(t.dataset.tab);
+  if(a==='pickDay'){S.date=t.dataset.date;return render();}
+  if(a==='weekPrev'){S.date=addDays(S.date,-7);return render();}
+  if(a==='weekNext'){S.date=addDays(S.date,7);return render();}
+  if(a==='goToday'){S.date=todayStr();return render();}
+  if(a==='rpe'){var d=ensureDay(S.date),v=+t.dataset.v;d.rpe=d.rpe===v?null:v;saveDay(S.date);return render();}
+  if(a==='complete'){var d2=ensureDay(S.date);d2.complete=!d2.complete;saveDay(S.date);if(d2.complete) toast('Session logged. Well done.');return render();}
+  if(a==='openLog') return openLog(t.dataset.date);
+  if(a==='closeModal') return closeModal();
+  if(a==='view'){S.view=t.dataset.v;return render();}
+  if(a==='demo'){S.demo=!S.demo;return render();}
+  if(a==='delSwim'){
+    var id=t.dataset.id;
+    if(S.confirm!==id){S.confirm=id;return render();}
+    delete S.swims[id];Store.del('swims',id);S.confirm=null;toast('Time deleted.');return render();
+  }
+  if(a==='delRace'){
+    var rid=t.dataset.id;
+    if(S.confirm!==rid){S.confirm=rid;return render();}
+    delete S.races[rid];Store.del('races',rid);S.confirm=null;return render();
+  }
+  if(a==='cancelDel'){S.confirm=null;return render();}
+  if(a==='bkDownload'){
+    try{
+      var blob=new Blob([backupText()],{type:'application/json'}),url=URL.createObjectURL(blob),dl=document.createElement('a');
+      dl.href=url;dl.download='sub3-im-backup-'+todayStr()+'.json';document.body.appendChild(dl);dl.click();
+      setTimeout(function(){URL.revokeObjectURL(url);dl.remove();},1500);toast('Backup downloaded.');
+    }catch(err){toast('Download did not work. Use Copy backup text instead.');}
+    return;
+  }
+  if(a==='bkCopy'){
+    var txt=backupText();
+    var fallback=function(){var ta=$('#bkText');if(ta){ta.value=txt;ta.focus();ta.select();}toast('Select and copy the text in the box.');};
+    try{navigator.clipboard.writeText(txt).then(function(){toast('Backup copied. Paste it into Notes or a message to yourself.');},fallback);}catch(err){fallback();}
+    return;
+  }
+  if(a==='bkRestore'){var ta2=$('#bkText');return restoreText(ta2?ta2.value:'');}
+  if(a==='clkPreset'){Object.assign(S.clkCfg,CLK_PRESETS[+t.dataset.i].c);saveClk();return render();}
+  if(a==='clkMode'){S.clkCfg.mode=t.dataset.v;saveClk();return render();}
+  if(a==='clkSound'){S.clkCfg.sound=!S.clkCfg.sound;saveClk();return render();}
+  if(a==='clkStart') return clkStart();
+  if(a==='clkWall') return clkWall();
+  if(a==='clkSkip') return clkSkipRest();
+  if(a==='clkNew'){S.clk=null;renderTabs();return render();}
+  if(a==='clkStop'){
+    if(S.clkStopArm){clearTimeout(stopTimer);return clkStop();}
+    S.clkStopArm=true;clearTimeout(stopTimer);stopTimer=setTimeout(function(){S.clkStopArm=false;paintClock();},3000);return paintClock();
+  }
+  if(a==='clkNote'){
+    var c=S.clk;if(!c||!c.times.length) return;
+    var td=todayStr(),dd=ensureDay(td),multi=S.clkCfg.rounds>1;
+    var line='Clock '+labelDate(td)+': '+c.times.map(function(x){return (multi?'R'+x.round+'.':'')+x.rep+' '+fmt(x.t,1);}).join(', ');
+    dd.note=(dd.note?dd.note+'\n':'')+line;saveDay(td);c.noted=true;toast('Added to today\'s notes.');return paintClock();
+  }
+  if(a==='strat'){S.settings.strategy=t.dataset.id;S.whatif=[0,0,0,0];simStop();Store.settings();return render();}
+  if(a==='loadRace'){var r=S.races[t.dataset.id];if(r){S.settings.raceTarget=r.target;S.settings.strategy=r.strategy;S.whatif=[0,0,0,0];simStop();Store.settings();toast('Plan loaded.');render();window.scrollTo(0,0);}return;}
+  if(a==='simToggle'){
+    if(S.sim&&S.sim.run){simStop();return paintRace();}
+    S.sim={run:true,start:performance.now(),elapsed:0};simPaint(0);requestAnimationFrame(simTick);return;
+  }
+});
+document.addEventListener('change',function(e){
+  var t=e.target;S.typing=false;
+  if(t.id==='bkFile'){
+    if(t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){restoreText(String(fr.result));};fr.readAsText(t.files[0]);}
+    return;
+  }
+  if(t.dataset.clk){
+    var ck=t.dataset.clk,cv=t.value.trim();
+    if(ck==='rounds'||ck==='reps'){
+      var cn=parseInt(cv,10),cmx=ck==='rounds'?20:50;
+      if(!(cn>=1&&cn<=cmx)){toast('Enter a whole number from 1 to '+cmx+'.');return render();}
+      S.clkCfg[ck]=cn;
+    } else {
+      var cp=parseTime(cv);
+      if(!(cp>=5&&cp<=900)){toast('Enter seconds like 20, or minutes like 1:30.');return render();}
+      S.clkCfg[ck]=Math.round(cp);
+    }
+    saveClk();return render();
+  }
+  if(t.dataset.check!=null){
+    var d=ensureDay(S.date);if(t.checked) d.checks[t.dataset.check]=true;else delete d.checks[t.dataset.check];
+    saveDay(S.date);return render();
+  }
+  if(t.dataset.simspeed!=null){S.simSpeed=+t.value;if(S.sim&&S.sim.run){simStop();paintRace();}return;}
+  if(t.dataset.set){
+    var k=t.dataset.set,v=t.value.trim();
+    if(k==='goal'||k==='raceTarget'){
+      var p=parseTime(v);if(!(p>=60&&p<=600)){toast('Enter a time like 2:59.00.');return render();}
+      S.settings[k]=Math.round(p*100)/100;if(k==='raceTarget'){S.whatif=[0,0,0,0];simStop();}
+    } else if(k==='baseline'){
+      if(!v) S.settings.baseline=null;
+      else{var b=parseTime(v);if(!(b>=60&&b<=600)){toast('Enter a time like 3:25.00.');return render();}S.settings.baseline=Math.round(b*100)/100;}
+    } else if(k==='pool'){S.settings.pool=+t.value;}
+    else if(k==='startDate'){if(!t.value){return render();}S.settings.startDate=t.value;}
+    Store.settings();return render();
+  }
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if($('#app').contains(t)) S.typing=true;
+  if(t.id==='note'){
+    var d=ensureDay(S.date);d.note=t.value;
+    if(Store.mode==='db') Store.pending.add('days/'+S.date);
+    clearTimeout(S.noteTimer);var date=S.date;
+    S.noteTimer=setTimeout(function(){saveDay(date);},700);
+  }
+  if(t.dataset.wi!=null){
+    var i=+t.dataset.wi;S.whatif[i]=Math.round(parseFloat(t.value)*10)/10;
+    var o=$('#wiv'+i);if(o) o.textContent=fmtDelta(S.whatif[i]).replace(' s','');
+    if(S.sim&&S.sim.run) S.sim.run=false;
+    S.sim=null;paintRace();
+  }
+  if(t.dataset.split!=null){
+    var vals=[0,1,2,3].map(function(n){return parseTime($('#lgS'+n).value);});
+    if(vals.every(function(x){return x>10&&x<200;})) $('#lgTotal').value=fmt(vals.reduce(function(a,b){return a+b;},0));
+  }
+});
+document.addEventListener('focusout',function(){if(S.typing){S.typing=false;setTimeout(function(){if(!S.typing) scheduleRender();},0);}});
+document.addEventListener('submit',function(e){
+  e.preventDefault();
+  if(e.target.id==='logForm') return submitLog();
+  if(e.target.id==='raceForm'){
+    var name=$('#raceName').value.trim(),date=$('#raceDate').value;
+    if(!name||!date){toast('Add a meet name and a date.');return;}
+    var id='r'+Date.now().toString(36);
+    S.races[id]={name:name,date:date,target:S.settings.raceTarget,strategy:S.settings.strategy,createdAt:Date.now()};
+    Store.set('races',id,S.races[id]);toast('Race plan saved.');render();
+  }
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&clkRunning()) acquireWake();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&S.modal) closeModal();});
+var rz=null;
+if(window.ResizeObserver){new ResizeObserver(function(){cancelAnimationFrame(rz);rz=requestAnimationFrame(function(){if(S.tab==='progress') drawChart();});}).observe(document.body);}
+
+render();
+initStore();
+})();
+</script>
+</body>
+</html>
